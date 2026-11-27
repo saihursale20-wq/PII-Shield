@@ -108,9 +108,11 @@ function getPseudoPrefix(type) {
  * Sanitizes original text given resolved detection matches and selected mode.
  * In PSEUDONYMIZATION mode, maintains consistent mappings across repeated occurrences.
  */
-export function sanitizeText(text, detections, mode, sessionMap = null) {
+export function sanitizeText(text, detections, mode, sessionMap = null, customMaskToken = '[REDACTED]') {
   if (!text) return { sanitizedText: '', map: sessionMap || new Map() };
   if (!detections || detections.length === 0) return { sanitizedText: text, map: sessionMap || new Map() };
+
+  const fullMaskReplacement = (customMaskToken && customMaskToken.trim()) ? customMaskToken.trim() : '[REDACTED]';
 
   const currentMap = sessionMap || new Map();
   const counters = {
@@ -144,7 +146,7 @@ export function sanitizeText(text, detections, mode, sessionMap = null) {
 
     let replacement = '';
     if (mode === REDACTION_MODES.FULL) {
-      replacement = '[REDACTED]';
+      replacement = fullMaskReplacement;
     } else if (mode === REDACTION_MODES.PARTIAL) {
       replacement = generatePartialMask(d.type, d.value);
     } else if (mode === REDACTION_MODES.PSEUDONYMIZATION) {

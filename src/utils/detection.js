@@ -84,9 +84,16 @@ function isValidIPv4(ip) {
 
 /**
  * Scans text and detects all PII entities with precise offsets, validation, and collision resolution.
+ * @param {string} text
+ * @param {string[]|Set<string>|null} enabledTypes Optional subset of PII_TYPES to detect.
  */
-export function detectPII(text) {
+export function detectPII(text, enabledTypes = null) {
   if (!text || typeof text !== 'string') return [];
+
+  const activeSet = enabledTypes
+    ? (enabledTypes instanceof Set ? enabledTypes : new Set(enabledTypes))
+    : null;
+  const isEnabled = (type) => !activeSet || activeSet.has(type);
 
   const rawMatches = [];
 
@@ -98,97 +105,109 @@ export function detectPII(text) {
   };
 
   // 1. Credit Card detection (13-19 digits, with spaces/hyphens or continuous, Luhn validated)
-  const cardRegex = /(?:\d[ -]?){13,19}\d/g;
   let match;
-  while ((match = cardRegex.exec(text)) !== null) {
-    const val = match[0];
-    const cleanDigits = val.replace(/[\s-]/g, '');
-    if (cleanDigits.length >= 13 && cleanDigits.length <= 19) {
-      if (isBoundary(match.index, val.length) && isValidLuhn(val)) {
-        rawMatches.push({
-          type: PII_TYPES.CREDIT_CARD,
-          value: val,
-          start: match.index,
-          end: match.index + val.length,
-          priority: 100
-        });
+  if (isEnabled(PII_TYPES.CREDIT_CARD)) {
+    const cardRegex = /(?:\d[ -]?){13,19}\d/g;
+    while ((match = cardRegex.exec(text)) !== null) {
+      const val = match[0];
+      const cleanDigits = val.replace(/[\s-]/g, '');
+      if (cleanDigits.length >= 13 && cleanDigits.length <= 19) {
+        if (isBoundary(match.index, val.length) && isValidLuhn(val)) {
+          rawMatches.push({
+            type: PII_TYPES.CREDIT_CARD,
+            value: val,
+            start: match.index,
+            end: match.index + val.length,
+            priority: 100
+          });
+        }
       }
     }
   }
 
   // 2. Indian Aadhaar detection
   // Standard format: 4-4-4 digits e.g. 1234 5678 9012 or 1234-5678-9012 or 12 continuous digits
-  const aadhaarRegex = /\b\d{4}[\s-]\d{4}[\s-]\d{4}\b|\b\d{12}\b/g;
-  while ((match = aadhaarRegex.exec(text)) !== null) {
-    const val = match[0];
-    if (isBoundary(match.index, val.length) && isValidAadhaar(val)) {
-      rawMatches.push({
-        type: PII_TYPES.AADHAAR,
-        value: val,
-        start: match.index,
-        end: match.index + val.length,
-        priority: 85
-      });
+  if (isEnabled(PII_TYPES.AADHAAR)) {
+    const aadhaarRegex = /\b\d{4}[\s-]\d{4}[\s-]\d{4}\b|\b\d{12}\b/g;
+    while ((match = aadhaarRegex.exec(text)) !== null) {
+      const val = match[0];
+      if (isBoundary(match.index, val.length) && isValidAadhaar(val)) {
+        rawMatches.push({
+          type: PII_TYPES.AADHAAR,
+          value: val,
+          start: match.index,
+          end: match.index + val.length,
+          priority: 85
+        });
+      }
     }
   }
 
   // 3. Indian PAN detection
   // 5 uppercase letters, 4 digits, 1 uppercase letter
-  const panRegex = /\b[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}\b/g;
-  while ((match = panRegex.exec(text)) !== null) {
-    const val = match[0];
-    if (isBoundary(match.index, val.length)) {
-      rawMatches.push({
-        type: PII_TYPES.PAN,
-        value: val,
-        start: match.index,
-        end: match.index + val.length,
-        priority: 75
-      });
+  if (isEnabled(PII_TYPES.PAN)) {
+    const panRegex = /\b[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}\b/g;
+    while ((match = panRegex.exec(text)) !== null) {
+      const val = match[0];
+      if (isBoundary(match.index, val.length)) {
+        rawMatches.push({
+          type: PII_TYPES.PAN,
+          value: val,
+          start: match.index,
+          end: match.index + val.length,
+          priority: 75
+        });
+      }
     }
   }
 
   // 4. Email addresses
-  const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
-  while ((match = emailRegex.exec(text)) !== null) {
-    const val = match[0];
-    rawMatches.push({
-      type: PII_TYPES.EMAIL,
-      value: val,
-      start: match.index,
-      end: match.index + val.length,
-      priority: 110
-    });
-  }
-
-  // 5. IPv4 addresses
-  const ipRegex = /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g;
-  while ((match = ipRegex.exec(text)) !== null) {
-    const val = match[0];
-    if (isBoundary(match.index, val.length) && isValidIPv4(val)) {
+  if (isEnabled(PII_TYPES.EMAIL)) {
+    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+    while ((match = emailRegex.exec(text)) !== null) {
+      const val = match[0];
       rawMatches.push({
-        type: PII_TYPES.IPV4,
+        type: PII_TYPES.EMAIL,
         value: val,
         start: match.index,
         end: match.index + val.length,
-        priority: 60
+        priority: 110
       });
+    }
+  }
+
+  // 5. IPv4 addresses
+  if (isEnabled(PII_TYPES.IPV4)) {
+    const ipRegex = /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g;
+    while ((match = ipRegex.exec(text)) !== null) {
+      const val = match[0];
+      if (isBoundary(match.index, val.length) && isValidIPv4(val)) {
+        rawMatches.push({
+          type: PII_TYPES.IPV4,
+          value: val,
+          start: match.index,
+          end: match.index + val.length,
+          priority: 60
+        });
+      }
     }
   }
 
   // 6. Indian Phone Numbers
   // Format: 10 digits starting with 6,7,8,9, optionally prefixed by +91, 91, or 0
-  const phoneRegex = /(?:\+91[\s-]?|91[\s-]|0)?[6-9]\d{4}[\s-]?\d{5}\b|(?:\+91[\s-]?|91[\s-]|0)?[6-9]\d{9}\b/g;
-  while ((match = phoneRegex.exec(text)) !== null) {
-    const val = match[0];
-    if (isBoundary(match.index, val.length)) {
-      rawMatches.push({
-        type: PII_TYPES.PHONE,
-        value: val,
-        start: match.index,
-        end: match.index + val.length,
-        priority: 50
-      });
+  if (isEnabled(PII_TYPES.PHONE)) {
+    const phoneRegex = /(?:\+91[\s-]?|91[\s-]|0)?[6-9]\d{4}[\s-]?\d{5}\b|(?:\+91[\s-]?|91[\s-]|0)?[6-9]\d{9}\b/g;
+    while ((match = phoneRegex.exec(text)) !== null) {
+      const val = match[0];
+      if (isBoundary(match.index, val.length)) {
+        rawMatches.push({
+          type: PII_TYPES.PHONE,
+          value: val,
+          start: match.index,
+          end: match.index + val.length,
+          priority: 50
+        });
+      }
     }
   }
 

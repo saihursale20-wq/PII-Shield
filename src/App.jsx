@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import InputPanel from './components/InputPanel';
@@ -8,67 +8,153 @@ import ComparisonView from './components/ComparisonView';
 import AuditPanel from './components/AuditPanel';
 import Footer from './components/Footer';
 
-import { detectPII } from './utils/detection';
+import { detectPII, PII_TYPES } from './utils/detection';
 import { sanitizeText, REDACTION_MODES } from './utils/redaction';
+
+const ALL_CATEGORIES = Object.values(PII_TYPES);
 
 export default function App() {
   const [text, setText] = useState('');
   const [fileInfo, setFileInfo] = useState(null);
   const [mode, setMode] = useState(REDACTION_MODES.FULL);
-  
+  const [enabledCategories, setEnabledCategories] = useState(ALL_CATEGORIES);
+  const [customMaskToken, setCustomMaskToken] = useState('[REDACTED]');
+  const [autoScan, setAutoScan] = useState(false);
+
   const [detections, setDetections] = useState([]);
   const [sanitizedText, setSanitizedText] = useState('');
   const [sessionMap, setSessionMap] = useState(new Map());
   const [isScanning, setIsScanning] = useState(false);
   const [hasScanned, setHasScanned] = useState(false);
 
-  // Update input text and clear any stale scan results
-  const handleTextChange = useCallback((newText) => {
-    setText(newText);
-    setDetections([]);
-    setSanitizedText('');
-    setSessionMap(new Map());
-    setHasScanned(false);
-  }, []);
+  const runDetectionAndSanitize = useCallback(
+    (sourceText, activeMode, categories, maskToken) => {
+      const detected = detectPII(sourceText, categories);
+      setDetections(detected);
 
-  // Scan & Sanitize action
+      const { sanitizedText: resultText, map: updatedMap } = sanitizeText(
+        sourceText,
+        detected,
+        activeMode,
+        new Map(),
+        maskToken
+      );
+
+      setSanitizedText(resultText);
+      setSessionMap(updatedMap);
+      setHasScanned(true);
+    },
+    []
+  );
+
+  // Update input text and clear stale scan results when auto-scan is off
+  const handleTextChange = useCallback(
+    (newText) => {
+      setText(newText);
+      if (!autoScan || !newText.trim()) {
+        setDetections([]);
+        setSanitizedText('');
+        setSessionMap(new Map());
+        setHasScanned(false);
+      }
+    },
+    [autoScan]
+  );
+
+  // Debounced Live Auto-Scan effect
+  useEffect(() => {
+    if (!autoScan) return;
+    if (!text.trim()) {
+      setDetections([]);
+      setSanitizedText('');
+      setSessionMap(new Map());
+      setHasScanned(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      runDetectionAndSanitize(text, mode, enabledCategories, customMaskToken);
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [autoScan, text, mode, enabledCategories, customMaskToken, runDetectionAndSanitize]);
+
+  // Manual Scan & Sanitize action
   const handleScan = useCallback(() => {
     if (!text.trim()) return;
 
     setIsScanning(true);
 
-    // Run synchronous detection locally in client browser
     setTimeout(() => {
-      const detected = detectPII(text);
-      setDetections(detected);
-
-      // Re-initialize or maintain pseudonymization map
-      const { sanitizedText: resultText, map: updatedMap } = sanitizeText(
-        text,
-        detected,
-        mode,
-        new Map() // Clean session map per explicit scan
-      );
-
-      setSanitizedText(resultText);
-      setSessionMap(updatedMap);
+      runDetectionAndSanitize(text, mode, enabledCategories, customMaskToken);
       setIsScanning(false);
-      setHasScanned(true);
-    }, 150);
-  }, [text, mode]);
+    }, 120);
+  }, [text, mode, enabledCategories, customMaskToken, runDetectionAndSanitize]);
 
-  // When user switches redaction mode, re-sanitize existing detections if already scanned
+  // Switch redaction mode and regenerate output if already scanned
   const handleModeChange = (newMode) => {
     setMode(newMode);
-    if (hasScanned && detections.length > 0) {
+    if (hasScanned && !autoScan) {
       const { sanitizedText: resultText, map: updatedMap } = sanitizeText(
         text,
         detections,
         newMode,
-        new Map()
+        new Map(),
+        customMaskToken
       );
       setSanitizedText(resultText);
       setSessionMap(updatedMap);
+    }
+  };
+
+  // Update custom full-mask token and regenerate output if already scanned
+  const handleCustomMaskChange = (newToken) => {
+    setCustomMaskToken(newToken);
+    if (hasScanned && !autoScan && mode === REDACTION_MODES.FULL) {
+      const { sanitizedText: resultText, map: updatedMap } = sanitizeText(
+        text,
+        detections,
+        mode,
+        new Map(),
+        newToken
+      );
+      setSanitizedText(resultText);
+      setSessionMap(updatedMap);
+    }
+  };
+
+  // Toggle an active PII rule category
+  const handleToggleCategory = (categoryType) => {
+    setEnabledCategories((prev) =>
+      prev.includes(categoryType)
+        ? prev.filter((c) => c !== categoryType)
+        : [...prev, categoryType]
+    );
+    if (!autoScan && hasScanned) {
+      setDetections([]);
+      setSanitizedText('');
+      setSessionMap(new Map());
+      setHasScanned(false);
+    }
+  };
+
+  const handleSelectAllCategories = () => {
+    setEnabledCategories(ALL_CATEGORIES);
+    if (!autoScan && hasScanned) {
+      setDetections([]);
+      setSanitizedText('');
+      setSessionMap(new Map());
+      setHasScanned(false);
+    }
+  };
+
+  const handleResetCategories = () => {
+    setEnabledCategories(ALL_CATEGORIES);
+    if (!autoScan && hasScanned) {
+      setDetections([]);
+      setSanitizedText('');
+      setSessionMap(new Map());
+      setHasScanned(false);
     }
   };
 
@@ -89,7 +175,7 @@ export default function App() {
     const isCsv = fileInfo?.type === 'CSV' || fileInfo?.name?.endsWith('.csv');
     const mimeType = isCsv ? 'text/csv;charset=utf-8;' : 'text/plain;charset=utf-8;';
     const extension = isCsv ? '.csv' : '.txt';
-    
+
     let filename = 'sanitized_output' + extension;
     if (fileInfo?.name) {
       const baseName = fileInfo.name.replace(/\.[^/.]+$/, '');
@@ -111,11 +197,20 @@ export default function App() {
     <div className="min-h-screen bg-[#070c14] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-200">
       <Navbar />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
         <Hero />
 
-        {/* Redaction Strategy Mode Selector */}
-        <RedactionModeSelector mode={mode} onSelectMode={handleModeChange} />
+        {/* Redaction Strategy & Rule Engine */}
+        <RedactionModeSelector
+          mode={mode}
+          onSelectMode={handleModeChange}
+          enabledCategories={enabledCategories}
+          onToggleCategory={handleToggleCategory}
+          onSelectAllCategories={handleSelectAllCategories}
+          onResetCategories={handleResetCategories}
+          customMaskToken={customMaskToken}
+          onCustomMaskChange={handleCustomMaskChange}
+        />
 
         {/* Input & Editor Panel */}
         <InputPanel
@@ -126,6 +221,8 @@ export default function App() {
           onScan={handleScan}
           onClear={handleClear}
           isScanning={isScanning}
+          autoScan={autoScan}
+          onToggleAutoScan={setAutoScan}
         />
 
         {/* Results Section */}

@@ -1,6 +1,6 @@
-import { detectPII } from '../src/utils/detection.js';
+import { detectPII, PII_TYPES } from '../src/utils/detection.js';
 import { sanitizeText, REDACTION_MODES } from '../src/utils/redaction.js';
-import { SAMPLE_TEXT, SAMPLE_CSV } from '../src/utils/sampleData.js';
+import { SAMPLE_TEXT, SAMPLE_CSV, SAMPLE_HR_RESUME, SAMPLE_LUHN_EDGE } from '../src/utils/sampleData.js';
 
 console.log('🧪 RUNNING REDACTION & PSEUDONYMIZATION SUITE...');
 
@@ -101,5 +101,34 @@ if (emptyDetections.length !== 0 || emptyOut.sanitizedText !== '') {
   process.exit(1);
 }
 console.log('✅ Empty input handling verified.');
+
+// 8. Category filtering & custom full-mask token
+const filteredDetections = detectPII(SAMPLE_TEXT, [PII_TYPES.EMAIL]);
+if (filteredDetections.length !== 3 || filteredDetections.some(d => d.type !== PII_TYPES.EMAIL)) {
+  console.error('❌ FAILED Category filtering test');
+  process.exit(1);
+}
+const customMaskOut = sanitizeText(SAMPLE_TEXT, filteredDetections, REDACTION_MODES.FULL, null, '[CONFIDENTIAL]');
+if (!customMaskOut.sanitizedText.includes('[CONFIDENTIAL]') || customMaskOut.sanitizedText.includes('[REDACTED]')) {
+  console.error('❌ FAILED Custom mask token test');
+  process.exit(1);
+}
+console.log('✅ Category rule filtering & custom full-mask token verified.');
+
+// 9. New sample presets (HR Resume & Luhn Edge-Case Test)
+const luhnEdgeDetections = detectPII(SAMPLE_LUHN_EDGE);
+const luhnCards = luhnEdgeDetections.filter(d => d.type === PII_TYPES.CREDIT_CARD);
+const luhnIps = luhnEdgeDetections.filter(d => d.type === PII_TYPES.IPV4);
+const luhnAadhaar = luhnEdgeDetections.filter(d => d.type === PII_TYPES.AADHAAR);
+if (luhnCards.length !== 1 || luhnCards[0].value !== '4111111111111111' || luhnIps.length !== 1 || luhnIps[0].value !== '192.168.1.50' || luhnAadhaar.length !== 1) {
+  console.error('❌ FAILED Luhn edge-case preset verification:', luhnEdgeDetections);
+  process.exit(1);
+}
+const hrDetections = detectPII(SAMPLE_HR_RESUME);
+if (hrDetections.length < 7) {
+  console.error('❌ FAILED HR Resume preset detection');
+  process.exit(1);
+}
+console.log('✅ Expanded sample presets (HR Resume & Luhn Edge-Case Test) verified.');
 
 console.log('🎉 ALL SANITIZATION TESTS PASSED!\n');

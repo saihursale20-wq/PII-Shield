@@ -142,3 +142,20 @@ This document records the prompts and engineering steps executed during the hack
 2. Updated `src/components/AuditPanel.jsx` copy to `"Structural, checksum, and pattern verification details. Original sensitive data is protected."`
 3. Updated `src/components/ComparisonView.jsx` badge to `"No Detected PII Remaining"`.
 4. Verified `npm test`, `npm run build`, and single-branch `main` status.
+
+---
+
+## Prompt 9: Front Page UI & Functional Options Upgrade
+**Prompt Content**:
+> "Upgrade the front page experience and interactive options of PII Shield so it looks like a feature-rich, enterprise cybersecurity SaaS workbench—without breaking any existing detection, redaction, file upload, or download functionality...
+> 1. Compact Hero & Navbar Privacy Architecture Drawer (`Navbar.jsx`, `Hero.jsx`)
+> 2. Granular PII Rule Selector & Custom Mask Options (`RedactionModeSelector.jsx`, `App.jsx`)
+> 3. Expanded Sample Presets & Live Auto-Scan (`InputPanel.jsx`, `sampleData.js`, `App.jsx`)
+> 4. Verification, Documentation & GitHub Push (`main`)."
+
+**Engineering Actions Taken**:
+1. Compacted `src/components/Hero.jsx` vertical spacing so the Redaction Strategy and Source Data Input workbench appear above the fold.
+2. Added **"How It Works & Privacy"** modal drawer in `src/components/Navbar.jsx` detailing all 6 detection/validation rules, browser-isolated architecture, and scope notice.
+3. Added **Active Detection Rules** toggle chips (`Select All` / `Reset`) and **Custom Full-Mask Token** selector (`[REDACTED]`, `[CONFIDENTIAL]`, `[MASKED]`, or custom input) in `src/components/RedactionModeSelector.jsx`, wired through `src/utils/detection.js`, `src/utils/redaction.js`, and `src/App.jsx`.
+4. Added 4 demo presets (`Support Ticket`, `Customer CSV`, `HR Resume / KYC`, `Luhn Edge-Case Test`) in `src/utils/sampleData.js` and `src/components/InputPanel.jsx`, plus a debounced **Live Auto-Scan** toggle.
+5. Added unit tests for rule filtering, custom mask tokens, and the new presets in `tests/redaction.test.js`.
