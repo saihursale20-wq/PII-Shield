@@ -150,7 +150,12 @@ export default function InputPanel({
         <input
           type="file"
           ref={fileInputRef}
-          onChange={(e) => handleFile(e.target.files[0])}
+          onChange={(e) => {
+            if (e.target.files && e.target.files[0]) {
+              handleFile(e.target.files[0]);
+            }
+            e.target.value = '';
+          }}
           accept=".txt,.csv"
           className="hidden"
         />

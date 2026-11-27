@@ -37,7 +37,7 @@ export default function AuditPanel({ detections = [] }) {
             Detection & Compliance Audit Log
           </h3>
           <p className="text-xs text-slate-400">
-            Cryptographic, structural, and pattern verification details. Original sensitive data is protected.
+            Structural, checksum, and pattern verification details. Original sensitive data is protected.
           </p>
         </div>
         <span className="px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-950/60 border border-emerald-500/30 text-emerald-300">

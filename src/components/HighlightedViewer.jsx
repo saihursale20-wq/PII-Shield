@@ -69,30 +69,13 @@ export default function HighlightedViewer({ text, detections = [] }) {
               backgroundColor: seg.meta.bgLight,
               color: '#ffffff',
               borderBottom: `2px solid ${seg.meta.color}`,
-              padding: '2px 5px',
-              borderRadius: '4px',
-              margin: '0 1px',
-              display: 'inline-block'
+              padding: '1px 4px',
+              borderRadius: '4px'
             }}
             title={`${seg.meta.label}: ${seg.content}`}
-            className="highlight-pill font-mono relative transition-all duration-150 cursor-pointer"
+            className="highlight-pill font-mono transition-all duration-150 cursor-pointer"
           >
             {seg.content}
-            <span
-              style={{
-                backgroundColor: seg.meta.color,
-                color: '#0f172a',
-                fontSize: '9px',
-                fontWeight: 700,
-                padding: '1px 4px',
-                borderRadius: '3px',
-                marginLeft: '5px',
-                verticalAlign: 'middle',
-                letterSpacing: '0.5px'
-              }}
-            >
-              {seg.meta.tag}
-            </span>
           </mark>
         );
       })}

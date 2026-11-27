@@ -168,7 +168,7 @@ export default function ComparisonView({
               Sanitized Output (Ready to Share)
             </span>
             <span className="text-[11px] font-mono text-emerald-400/80">
-              Zero PII Leakage
+              No Detected PII Remaining
             </span>
           </div>
           <div className="p-4 h-80 sm:h-96 overflow-y-auto font-mono text-sm leading-relaxed text-slate-200 whitespace-pre-wrap select-all">

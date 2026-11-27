@@ -78,6 +78,7 @@ function normalizeEntityKey(type, value) {
     case PII_TYPES.PAN:
       return value.trim().toUpperCase();
     case PII_TYPES.PHONE:
+      return value.replace(/\D/g, '').slice(-10);
     case PII_TYPES.AADHAAR:
     case PII_TYPES.CREDIT_CARD:
       return value.replace(/\D/g, '');

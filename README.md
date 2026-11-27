@@ -28,7 +28,7 @@ Every scan, regex computation, mathematical checksum verification, and pseudonym
 ## ✨ Key Features
 
 - 🔒 **100% Client-Side Processing**: No backend servers, no external AI APIs, zero network tracking, no persistence in `localStorage`/`sessionStorage`.
-- 💳 **Cryptographic Luhn Algorithm**: Mathematical Mod-10 checksum validation prevents false-positive credit card classifications on random 16-digit strings.
+- 💳 **Luhn Checksum Algorithm**: Mathematical Mod-10 checksum validation prevents false-positive credit card classifications on random 16-digit strings.
 - 🎯 **6 Key PII Categories Detected**:
   1. **Email Addresses** (RFC 5322 syntax validation)
   2. **Indian Phone Numbers** (+91, 91, 0 prefixes, valid 10-digit mobile series 6-9)
@@ -158,7 +158,7 @@ PII-Shield/
 │   │   ├── StatsDashboard.jsx   # Metrics cards for each PII category
 │   │   ├── ComparisonView.jsx   # Side-by-side / tabbed view with copy & download
 │   │   ├── HighlightedViewer.jsx # XSS-safe highlight renderer
-│   │   ├── AuditPanel.jsx       # Verification & cryptographic status table
+│   │   ├── AuditPanel.jsx       # Verification & checksum status table
 │   │   └── Footer.jsx           # Legal disclaimer & hackathon badge
 │   └── utils/
 │       ├── luhn.js              # Luhn algorithm checksum validator

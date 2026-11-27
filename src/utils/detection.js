@@ -157,7 +157,7 @@ export function detectPII(text) {
       value: val,
       start: match.index,
       end: match.index + val.length,
-      priority: 70
+      priority: 110
     });
   }
 
@@ -192,30 +192,30 @@ export function detectPII(text) {
     }
   }
 
-  // Sort matches by start position ascending, then priority descending, then length descending
+  // Sort matches by priority descending, then length descending, then start position ascending
   rawMatches.sort((a, b) => {
-    if (a.start !== b.start) return a.start - b.start;
     if (b.priority !== a.priority) return b.priority - a.priority;
-    return (b.end - b.start) - (a.end - a.start);
+    const lenDiff = (b.end - b.start) - (a.end - a.start);
+    if (lenDiff !== 0) return lenDiff;
+    return a.start - b.start;
   });
 
-  // Resolve overlapping matches (strict non-overlapping intervals)
+  // Resolve overlapping matches: accept highest-priority non-overlapping intervals
   const resolved = [];
-  let lastEnd = -1;
-
   for (const m of rawMatches) {
-    // If overlap with previously kept match:
-    // If this match starts before lastEnd, it conflicts
-    if (m.start >= lastEnd) {
+    const overlaps = resolved.some((r) => m.start < r.end && m.end > r.start);
+    if (!overlaps) {
       resolved.push({
         type: m.type,
         value: m.value,
         start: m.start,
         end: m.end
       });
-      lastEnd = m.end;
     }
   }
+
+  // Sort resolved detections by start position ascending for sequential sanitization/highlighting
+  resolved.sort((a, b) => a.start - b.start);
 
   return resolved;
 }

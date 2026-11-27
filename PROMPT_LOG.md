@@ -111,3 +111,34 @@ This document records the prompts and engineering steps executed during the hack
 3. Verified total committed repository size is well under 10 MB (< 2 MB).
 4. Authored comprehensive `README.md` and `PROMPT_LOG.md`.
 5. Prepared Git commit on branch `main` and pushed to remote SSH repository `git@github.com:saihursale20-wq/PII-Shield.git`.
+
+---
+
+## Prompt 7: Focused Quality Assurance & Bug-Fixing Pass
+**Prompt Content**:
+> "Perform a focused quality assurance and bug-fixing pass on my existing PII Shield project... Fix stale scan results... Fix or verify overlapping detection resolution... Verify redaction mode switching, pseudonymization, Clear button, file handling, privacy audit, npm test, and npm run build."
+
+**Engineering Actions Taken**:
+1. Fixed stale scan results in `src/App.jsx` (`handleTextChange`) so editing text, loading samples, or uploading a new file immediately clears previous detections, sanitized output, pseudonymization map, and `hasScanned`.
+2. Fixed file input reset (`e.target.value = ''`) in `src/components/InputPanel.jsx` so the same file can be re-uploaded after clicking Clear.
+3. Improved overlapping detection resolution in `src/utils/detection.js`:
+   - Raised `EMAIL` priority (`110`) above `PAN` (`75`) so PAN-shaped email local-parts are classified as emails.
+   - Sorted candidates by priority descending, span length descending, and start offset ascending before selecting non-overlapping intervals and re-sorting by `start`.
+4. Fixed Indian phone normalization in `src/utils/redaction.js` (`.replace(/\D/g, '').slice(-10)`) so `+91 9876543210` and `9876543210` map to the same `PHONE_01` pseudonym.
+5. Added overlapping detection tests in `tests/edge_cases.test.js` and full 6-category pseudonymization & zero-leak tests in `tests/redaction.test.js`.
+
+---
+
+## Prompt 8: UI Highlighting & Technical Copy Refinements
+**Prompt Content**:
+> "Inspect and refine PII Shield without breaking existing functionality or adding new dependencies:
+> 1. Clean Original Text Highlights (src/components/HighlightedViewer.jsx): Remove appended inline text tags... highlight detected entities using subtle color-coded background pills/underlines with hover tooltip.
+> 2. Fix Technical Copy Accuracy (src/components/AuditPanel.jsx & src/components/ComparisonView.jsx).
+> 3. Normalize Repeated Entities in Pseudonymization (src/utils/redaction.js).
+> 4. Verify & Run Tests and Build."
+
+**Engineering Actions Taken**:
+1. Updated `src/components/HighlightedViewer.jsx` to remove inline tag badges from `<mark>` elements, preserving natural text flow with color-coded pills, bottom underlines, and `title` hover tooltips.
+2. Updated `src/components/AuditPanel.jsx` copy to `"Structural, checksum, and pattern verification details. Original sensitive data is protected."`
+3. Updated `src/components/ComparisonView.jsx` badge to `"No Detected PII Remaining"`.
+4. Verified `npm test`, `npm run build`, and single-branch `main` status.

@@ -102,4 +102,53 @@ for (const t of phoneTests) {
 }
 console.log('✅ Indian Phone tests passed (6/6)');
 
+// 6. Overlapping detection resolution
+const overlapCases = [
+  {
+    name: 'PAN-shaped local-part inside email',
+    text: 'Contact abcde1234f@example.com for details',
+    expectedTypes: [PII_TYPES.EMAIL],
+    expectedValues: ['abcde1234f@example.com']
+  },
+  {
+    name: 'Phone-shaped digits inside email',
+    text: 'Mail 9876543210@example.com today',
+    expectedTypes: [PII_TYPES.EMAIL],
+    expectedValues: ['9876543210@example.com']
+  },
+  {
+    name: 'Credit card overlapping Aadhaar/Phone spans',
+    text: 'Card: 4111-1111-1111-1111 and 4242 4242 4242 4242',
+    expectedTypes: [PII_TYPES.CREDIT_CARD, PII_TYPES.CREDIT_CARD],
+    expectedValues: ['4111-1111-1111-1111', '4242 4242 4242 4242']
+  },
+  {
+    name: 'Multiple adjacent non-overlapping entities',
+    text: 'ABCDE1234F,9876543210,192.168.1.1,1234 5678 9012',
+    expectedTypes: [PII_TYPES.PAN, PII_TYPES.PHONE, PII_TYPES.IPV4, PII_TYPES.AADHAAR],
+    expectedValues: ['ABCDE1234F', '9876543210', '192.168.1.1', '1234 5678 9012']
+  }
+];
+
+for (const c of overlapCases) {
+  const matches = detectPII(c.text);
+  // Check non-overlapping and sorted
+  for (let i = 1; i < matches.length; i++) {
+    if (matches[i].start < matches[i - 1].end) {
+      console.error(`❌ FAILED Overlap check (${c.name}): overlapping intervals returned`);
+      process.exit(1);
+    }
+  }
+  const actualTypes = matches.map(m => m.type);
+  const actualValues = matches.map(m => m.value);
+  if (
+    JSON.stringify(actualTypes) !== JSON.stringify(c.expectedTypes) ||
+    JSON.stringify(actualValues) !== JSON.stringify(c.expectedValues)
+  ) {
+    console.error(`❌ FAILED Overlap case (${c.name}): got`, matches);
+    process.exit(1);
+  }
+}
+console.log('✅ Overlapping detection resolution tests passed (4/4)');
+
 console.log('🎉 ALL EDGE CASES PASSED PERFECTLY!\n');

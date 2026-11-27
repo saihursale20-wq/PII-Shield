@@ -22,6 +22,15 @@ export default function App() {
   const [isScanning, setIsScanning] = useState(false);
   const [hasScanned, setHasScanned] = useState(false);
 
+  // Update input text and clear any stale scan results
+  const handleTextChange = useCallback((newText) => {
+    setText(newText);
+    setDetections([]);
+    setSanitizedText('');
+    setSessionMap(new Map());
+    setHasScanned(false);
+  }, []);
+
   // Scan & Sanitize action
   const handleScan = useCallback(() => {
     if (!text.trim()) return;
@@ -111,7 +120,7 @@ export default function App() {
         {/* Input & Editor Panel */}
         <InputPanel
           text={text}
-          setText={setText}
+          setText={handleTextChange}
           fileInfo={fileInfo}
           setFileInfo={setFileInfo}
           onScan={handleScan}
